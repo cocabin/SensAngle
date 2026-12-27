@@ -49,14 +49,14 @@ else to download. The exe is unsigned, so SmartScreen may show a warning. The Ra
 <td width="50%" valign="top">
 
 **🖱️ Tools and interface**
-- **Axis balance:** slide the same distance sideways and up; if they differ, writes Raw Accel's Y/X ratio to even them out
+- **Axis balance:** slide the same distance sideways and up; if they differ by more than 3%, corrects Raw Accel's Y/X ratio to even them out
 - **Converter:** your sens in one game to cm/360 and to **CS2**, **Valorant** and **CoD**
 - Full-window test area that grows with the window; menus disappear while you measure
-- Keys: `Esc` stop measuring, `Enter` apply, `R` reset
+- Keys: `Esc` stop measuring, `Enter` apply the rotation, `R` reset
 
 **🧩 Small**
 - One small exe, .NET Framework 4 (built into Windows)
-- No installer, no internet, no telemetry
+- SensAngle itself needs no installer; no internet, no telemetry
 - English and Turkish interface (follows Windows, switch with one button)
 
 </td>
@@ -69,7 +69,7 @@ else to download. The exe is unsigned, so SmartScreen may show a warning. The Ra
    If you already used Raw Accel from another folder, copy that folder's `settings.json` next to the exe first.
 2. **Line test:** click the window, hold the left button and swipe left and right a few times in your
    normal wrist range, then release. Don't try to draw a straight line; closing your eyes helps. After 5 swipes the result appears (`Esc` stops earlier).
-3. Press **Apply to Raw Accel**, then test again. Repeat until the result is green.
+3. Press **Apply**, then test again. Repeat until the result is green.
 4. Turn on **Settings → Apply when Windows starts** so the setting comes back after every restart
    (Raw Accel's driver forgets its settings on reboot).
 
@@ -89,8 +89,8 @@ The method follows Struth Gaming's video
 
 ## 🔒 Privacy
 
-Everything stays on your PC. The program has no network code. It only reads and writes `settings.json` in its own
-folder, runs Raw Accel's `writer.exe`, and (if you turn it on) adds one entry to
+Everything stays on your PC. The program has no network code. In its own folder it reads and writes `settings.json` (and its one-time
+`.bak` copy) and runs Raw Accel's `writer.exe`; `installer.exe` and `rawaccel.exe` run only if you ask. It adds one entry, only if you turn it on, to
 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. If you switch the language, the choice is kept in
 `HKCU\Software\SensAngle`.
 
@@ -124,14 +124,14 @@ kalıcı bir klasöre çıkar (örneğin `C:\SensAngle`), `SensAngle.exe`'yi ça
 **Neler var**
 - **Çizgi testi:** nişan alır gibi sola-sağa git; 5 ve üzeri turun ortanca eğimi Rotation değerini verir
 - **Flick testi:** 20 flick'lik turda ilk hareketin düz olduğunu doğrula
-- **Eksen dengesi:** aynı mesafeyi yatayda ve dikeyde kaydır; farklıysa Raw Accel'in Y/X oranını yazıp eşitler
+- **Eksen dengesi:** aynı mesafeyi yatayda ve dikeyde kaydır; fark %3'ten büyükse Raw Accel'in Y/X oranını düzeltir
 - **Sens çevirici:** bir oyundaki sens'ini cm/360'a ve CS2, Valorant, CoD sens'ine çevirir
 - Test alanı pencereyle birlikte büyür; ölçerken menüler kaybolur
-- Tuşlar: `Esc` ölçümü bırak, `Enter` uygula, `R` sıfırla
+- Tuşlar: `Esc` ölçümü bırak, `Enter` Rotation'ı uygula, `R` sıfırla
 - Çizgi testinde fare yazılımındaki açı düzeltmeyi (angle snapping) kapatmanı hatırlatır — açık olursa ölçümü bozar
 - Tek tıkla Raw Accel'e uygular; istersen Windows açılışında pencere açmadan tekrar uygular
 - **Ayarlar → Orijinal Rotation'a dön:** Rotation'ı SensAngle ilk değiştirmeden önceki haline tek tıkla döndürür
-- **Tüm ayarları geri yükle / RawAccel'i aç:** orijinal settings.json'ın tamamı ya da gelişmiş ayar için
+- **Tüm ayarları geri yükle / Raw Accel'i aç:** orijinal settings.json'ın tamamı ya da gelişmiş ayar için
 - Türkçe ve İngilizce arayüz (Windows diline göre açılır, tek düğmeyle değişir)
 - İnternet yok, veri toplama yok; her şey bilgisayarında kalır
 
@@ -139,7 +139,7 @@ kalıcı bir klasöre çıkar (örneğin `C:\SensAngle`), `SensAngle.exe`'yi ça
 1. `SensAngle.exe`'yi aç. Raw Accel kurulu değilse kurmayı önerir; sonra bilgisayarı yeniden başlat.
    Raw Accel'i başka bir klasörden kullandıysan önce o klasördeki `settings.json`'ı exe'nin yanına kopyala.
 2. Çizgi testinde pencereye tıkla, sol tuşa basılı tutup bileğinin rahat aralığında birkaç kez sola-sağa git, bırak. 5 tur sonunda sonuç çıkar (`Esc` ile erken bırakabilirsin).
-3. **RawAccel'e uygula**'ya bas, testi tekrarla; sonuç yeşil olana kadar devam et.
+3. **Uygula**'ya bas, testi tekrarla; sonuç yeşil olana kadar devam et.
 4. **Ayarlar → Açılışta otomatik uygula**'yı aç; Raw Accel sürücüsü ayarını yeniden başlatınca unutur.
 
 Uygulayınca eğim **büyüyorsa** [issue aç](https://github.com/cocabin/SensAngle/issues): önerinin işaret yönü
@@ -153,7 +153,7 @@ videodaki yönteme göre belirlendi, Raw Accel kodundan doğrulanmadı.
 <summary><b>English</b></summary>
 
 - SensAngle is an independent project. It is **not affiliated with, sponsored or endorsed by** the Raw Accel developers,
-  Struth Gaming, or any game publisher. Raw Accel, Counter-Strike 2, Valorant, Call of Duty, Battlefield, Windows and other
+  Struth Gaming, or any game publisher. Raw Accel, Counter-Strike 2, Valorant, Call of Duty, Windows and other
   names are trademarks of their owners.
 - Raw Accel is a mouse driver. It is widely used and generally considered safe with anti-cheat systems, but that is not a
   guarantee. Check the current rules of the games you play; you use it at your own risk.
