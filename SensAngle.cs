@@ -166,7 +166,7 @@ static class RawAccel
         if (double.IsNaN(deg) || Math.Abs(deg) > 45) throw new ArgumentOutOfRangeException("deg", I18n.T("Rotation -45 ile 45 arası olmalı", "Rotation must be between -45 and 45"));
         string bak = Settings + ".bak";
         if (!File.Exists(bak)) File.Copy(Settings, bak);   // one-time backup of the original
-        File.WriteAllText(Settings, WithRotation(File.ReadAllText(Settings), deg), new UTF8Encoding(false));
+        Save(WithRotation(File.ReadAllText(Settings), deg));
         int code = Apply();
         if (code != 0) throw new Exception(I18n.T("writer.exe hata verdi (kod ", "writer.exe reported an error (code ") + code + ")");
     }
@@ -185,7 +185,7 @@ static class RawAccel
     {
         string bak = Settings + ".bak";
         if (!File.Exists(bak)) return I18n.T("Yedek bulunamadı.", "No backup found.");
-        File.Copy(bak, Settings, true);
+        Save(File.ReadAllText(bak));
         int code = Apply();
         if (code != 0) throw new Exception(I18n.T("writer.exe hata verdi (kod ", "writer.exe reported an error (code ") + code + ")");
         return null;
@@ -193,8 +193,9 @@ static class RawAccel
 
     public static bool HasYX { get { return File.Exists(Settings) && YXRegex.IsMatch(File.ReadAllText(Settings)); } }
 
-    // shortcut: sets every Y/X ratio occurrence (both accel blocks, all profiles) to the same value; upgrade to per-profile if users complain.
-    public static string WithYX(string json, double r) { return YXRegex.Replace(json, m => m.Groups[1].Value + r.ToString("R", CultureInfo.InvariantCulture)); }
+    // shortcut: like rotation, only the first (default) profile changes.
+    public static string WithYX(string json, double r) { return YXRegex.Replace(json, m => m.Groups[1].Value + r.ToString("R", CultureInfo.InvariantCulture), 1); }
+    public static double GetYX() { return double.Parse(YXRegex.Match(File.ReadAllText(Settings)).Groups[2].Value, CultureInfo.InvariantCulture); }
 
     // Writes the Y/X ratio only if the field already exists; returns null on success, else a message. Never adds the key.
     public static string SetYXRatio(double r)
@@ -205,10 +206,18 @@ static class RawAccel
             "This Raw Accel version's settings.json has no Y/X ratio field; nothing was written.");
         string bak = Settings + ".bak";
         if (!File.Exists(bak)) File.Copy(Settings, bak);
-        File.WriteAllText(Settings, WithYX(json, r), new UTF8Encoding(false));
+        Save(WithYX(json, r));
         int code = Apply();
         if (code != 0) throw new Exception(I18n.T("writer.exe hata verdi (kod ", "writer.exe reported an error (code ") + code + ")");
         return null;
+    }
+
+    // Write beside, then swap: a crash mid-write must not leave half a settings.json.
+    static void Save(string json)
+    {
+        string tmp = Settings + ".tmp";
+        File.WriteAllText(tmp, json, new UTF8Encoding(false));
+        File.Replace(tmp, Settings, null);
     }
 
     public static int Apply()
@@ -279,6 +288,8 @@ static class Calc
         var s = a.OrderBy(v => v).ToArray(); int m = s.Length / 2;
         return s.Length % 2 == 1 ? s[m] : (s[m - 1] + s[m]) / 2;
     }
+    // The measured counts already include the current Y/X ratio, so the correction multiplies it.
+    public static double NewRatio(double current, double h, double v) { return Math.Round(current * h / v, 3); }
     public static double CmPer360(double sens, double yaw, double dpi) { return 360 / (sens * yaw) / dpi * 2.54; }
     public static double SensFor(double cm, double yaw, double dpi) { return 360 / (yaw * dpi * cm / 2.54); }
 
@@ -319,7 +330,9 @@ static class Calc
         ok &= RawAccel.WithRotation("{}", 5) == "{}";
         // Y/X ratio: match the field whatever its exact name, replace every occurrence, never add it.
         string yx = "{\"Y/X sensitivity ratio (vertical sens multiplier)\": 1.0, \"a\":1, \"Y/X sensitivity ratio (vertical sens multiplier)\": 1}";
-        ok &= RawAccel.WithYX(yx, 0.9) == "{\"Y/X sensitivity ratio (vertical sens multiplier)\": 0.9, \"a\":1, \"Y/X sensitivity ratio (vertical sens multiplier)\": 0.9}";
+        ok &= RawAccel.WithYX(yx, 0.9) == "{\"Y/X sensitivity ratio (vertical sens multiplier)\": 0.9, \"a\":1, \"Y/X sensitivity ratio (vertical sens multiplier)\": 1}";
+        // Already corrected setup measuring equal slides must keep its ratio, not fall back to 1.
+        ok &= Calc.NewRatio(1.05, 6000, 6000) == 1.05 && Calc.NewRatio(1.05, 6120, 6000) == 1.071;
         ok &= RawAccel.WithYX("{\"Degrees of rotation\":0}", 0.8) == "{\"Degrees of rotation\":0}";
         I18n.En = true; ok &= I18n.T("a", "b") == "b"; I18n.En = false; ok &= I18n.T("a", "b") == "a";
         return ok;
@@ -366,7 +379,8 @@ class MainForm : Form
     bool flOn, flDone; double flCx, flCy, flTx, flTy, flSx, flSy, flDist;
     double flFlashUntil, flHitX, flHitY;   // pop at the last hit target
     // axis (Y/X) balance: counts of one horizontal and one vertical slide over the same distance
-    bool axOn; double axX, axY; double? hCounts, vCounts; double axisRatio = 1;
+    bool axOn; double axX, axY; double? hCounts, vCounts;
+    string note = "";                     // warning drawn on the test area: the bar is hidden while measuring
 
     readonly Canvas canvas = new Canvas { Dock = DockStyle.Fill };
     readonly Panel conv = new Panel { Dock = DockStyle.Fill, Visible = false };
@@ -397,7 +411,8 @@ class MainForm : Form
         // Docking order: the last one added takes its edge first.
         Controls.Add(canvas); Controls.Add(conv); Controls.Add(bar); Controls.Add(top); Controls.Add(drawer);
 
-        canvas.MouseClick += (s, e) => { if (drawer.Visible) drawer.Visible = false; else Lock(); };
+        // Not MouseClick: that arrives after the raw button-up which ends a round, and would lock again at once.
+        canvas.MouseDown += (s, e) => { if (drawer.Visible) drawer.Visible = false; else Lock(); };
         canvas.Paint += (s, e) => Draw(e.Graphics);
         KeyDown += (s, e) =>
         {
@@ -405,6 +420,7 @@ class MainForm : Form
             if (e.KeyCode == Keys.R && !locked && !(ActiveControl is TextBox)) Reset();
         };
         Deactivate += (s, e) => Unlock();
+        Activated += (s, e) => { double old = rotation; SyncRotation(); if (old != rotation && !locked) UpdateResult(); };
         AcceptButton = apply;
         reset.Click += (s, e) => Reset();
         apply.Click += (s, e) => ApplyRotation();
@@ -595,7 +611,7 @@ class MainForm : Form
 
     void Reset()
     {
-        angles.Clear(); pts = null; lastPts = null; flOn = false; axOn = false; hCounts = vCounts = null; flFlashUntil = 0;
+        angles.Clear(); pts = null; lastPts = null; flOn = false; axOn = false; hCounts = vCounts = null; flFlashUntil = 0; note = "";
         next.Text = "";
         if (locked && mode == Mode.Flick) NewTarget();
         UpdateResult(); canvas.Invalidate();
@@ -666,6 +682,7 @@ class MainForm : Form
 
     void Down()
     {
+        note = "";
         if (mode == Mode.Line) { pts = new List<PointF> { new PointF(0, 0) }; px = py = 0; }
         if (mode == Mode.Axis) { axOn = true; axX = axY = 0; }
         canvas.Invalidate();
@@ -693,12 +710,12 @@ class MainForm : Form
             if (good) angles.Add(Calc.AxisAngle(pts));
             pts = null;
             if (good) { UpdateResult(); if (angles.Count % SwipesPerRound == 0) Unlock(); }
-            else Say(L("Tur çok kısa: daha geniş git", "Swipe too short: go wider"), Ui.Warn);
+            else note = L("Tur çok kısa: daha geniş git", "Swipe too short: go wider");
         }
         if (mode == Mode.Axis && axOn)
         {
             axOn = false;
-            if (Math.Sqrt(axX * axX + axY * axY) <= 100) { Say(L("Hareket çok kısa", "Movement too short"), Ui.Warn); return; }
+            if (Math.Sqrt(axX * axX + axY * axY) <= 100) { note = L("Hareket çok kısa", "Movement too short"); canvas.Invalidate(); return; }
             // The dominant direction of the slide says which axis it was.
             if (Math.Abs(axX) >= Math.Abs(axY)) hCounts = Math.Abs(axX); else vCounts = Math.Abs(axY);
             UpdateResult();
@@ -739,8 +756,15 @@ class MainForm : Form
     // ---------- results ----------
     void Say(string text, Color color) { info.Text = text; info.ForeColor = color; canvas.Invalidate(); }
 
+    void SyncRotation()
+    {
+        try { rotation = RawAccel.GetRotation(); }
+        catch (Exception) { }   // file busy (Raw Accel is writing it): keep the last value
+    }
+
     void UpdateResult()
     {
+        SyncRotation();
         bool axis = mode == Mode.Axis, has = angles.Count > 0, both = hCounts.HasValue && vCounts.HasValue;
         nowWrap.Visible = nextWrap.Visible = !axis;
         speedWrap.Visible = mode == Mode.Flick;
@@ -752,16 +776,17 @@ class MainForm : Form
         {
             countH.Text = L("yatay ", "horizontal ") + (hCounts.HasValue ? Math.Round(hCounts.Value) + " count" : "—");
             countV.Text = L("dikey ", "vertical ") + (vCounts.HasValue ? Math.Round(vCounts.Value) + " count" : "—");
-            if (both)
+            bool differ = false;
+            if (both && RawAccel.HasYX)
             {
-                axisRatio = Math.Round(hCounts.Value / vCounts.Value, 3);   // Y/X that makes vertical output match horizontal
                 double off = (vCounts.Value - hCounts.Value) / hCounts.Value * 100;
-                big.Text = Calc.Fmt(axisRatio, "0.000"); big.ForeColor = Math.Abs(off) <= 3 ? Ui.Accent : Ui.Warn;
-                info.Text = L("Y/X oranı\n", "Y/X ratio\n") + (Math.Abs(off) <= 3 ? L("eşit sayılır, dokunma", "close enough, leave it") : (off > 0 ? "+" : "") + Calc.Fmt(off, "0.0") + L("% fark", "% off"));
+                differ = Math.Abs(off) > 3;
+                double cur = RawAccel.GetYX();
+                big.Text = Calc.Fmt(differ ? Calc.NewRatio(cur, hCounts.Value, vCounts.Value) : cur, "0.000"); big.ForeColor = differ ? Ui.Warn : Ui.Accent;
+                info.Text = L("Y/X oranı\n", "Y/X ratio\n") + (differ ? (off > 0 ? "+" : "") + Calc.Fmt(off, "0.0") + L("% fark", "% off") : L("eşit sayılır, dokunma", "close enough, leave it"));
             }
-            else { big.Text = "–"; big.ForeColor = Ui.Dim; info.Text = L("Y/X oranı", "Y/X ratio"); }
-            applyYX.Enabled = both && RawAccel.HasYX;
-            applyYX.Visible = applyYX.Enabled; Style(applyYX);
+            else { big.Text = "–"; big.ForeColor = Ui.Dim; info.Text = both ? L("Y/X alanı\nsettings.json'da yok", "No Y/X field\nin settings.json") : L("Y/X oranı", "Y/X ratio"); }
+            applyYX.Visible = applyYX.Enabled = differ;
             return;
         }
         string unit = mode == Mode.Line ? L(" tur", " swipes") : " flick";
@@ -775,22 +800,18 @@ class MainForm : Form
         CanApply();
     }
 
-    static void Style(Button b)
-    {
-        b.BackColor = b.Enabled ? Ui.Accent : Ui.Hover;
-        b.ForeColor = b.Enabled ? Ui.Bg : Ui.Dim;
-    }
-
     void ApplyAxis()
     {
+        if (!applyYX.Enabled) return;
         try
         {
             Cursor = Cursors.WaitCursor;
-            string msg = RawAccel.SetYXRatio(axisRatio);
+            double ratio = Calc.NewRatio(RawAccel.GetYX(), hCounts.Value, vCounts.Value);
+            string msg = RawAccel.SetYXRatio(ratio);
             if (msg != null) Say(msg, Ui.Warn);
             else
             {
-                string done = L("Uygulandı: ", "Applied: ") + Calc.Fmt(axisRatio, "0.000") + L("\nTekrar ölç", "\nMeasure again");
+                string done = L("Uygulandı: ", "Applied: ") + Calc.Fmt(ratio, "0.000") + L("\nTekrar ölç", "\nMeasure again");
                 Reset(); Say(done, Ui.Accent);
             }
         }
@@ -803,7 +824,6 @@ class MainForm : Form
     {
         double v; apply.Enabled = Calc.TryNum(next.Text, out v) && Math.Abs(v) <= 45 && v != rotation;
         apply.Visible = mode != Mode.Axis && apply.Enabled;
-        Style(apply);
     }
     void ApplyRotation()
     {
@@ -886,6 +906,7 @@ class MainForm : Form
         if (mode == Mode.Line) DrawLine(g);
         else if (mode == Mode.Flick) DrawFlick(g);
         else DrawAxis(g);
+        if (locked && note != "") Center(g, note, H - 40, 16, Ui.Warn);
         if (locked) Center(g, L("Esc çık", "Esc to leave"), H - 14, 12, Ui.Dim);
     }
 

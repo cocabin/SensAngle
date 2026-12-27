@@ -100,7 +100,7 @@ folder, runs Raw Accel's `writer.exe`, and (if you turn it on) adds one entry to
 | File | What it is |
 |---|---|
 | `SensAngle.cs` | The whole program: window, tests, Raw Accel access (C# 5, WinForms) |
-| `build.ps1` | Compiles with the C# compiler that ships with Windows, runs the self-test, makes `dist\SensAngle.zip` |
+| `build.ps1` | Compiles with the C# compiler that ships with Windows, runs the self-test, makes `dist\SensAngle-<version>-windows.zip` |
 | `vendor/RawAccel_v1.7.1/` | Raw Accel 1.7.1 release files, unmodified |
 
 ```powershell
