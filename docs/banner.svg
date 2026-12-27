@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070707"/>
+      <stop offset="1" stop-color="#101010"/>
+    </linearGradient>
+    <linearGradient id="slant" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5a4f"/>
+      <stop offset="1" stop-color="#ff5a4f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" rx="24" fill="url(#bg)"/>
+
+  <!-- the idea: a slanted swipe (red) corrected to a level one (green) -->
+  <g transform="translate(860 160)">
+    <line x1="-300" y1="0" x2="300" y2="0" stroke="#3a3a3a" stroke-width="2"/>
+    <line x1="-260" y1="-34" x2="260" y2="34" stroke="url(#slant)" stroke-width="6" stroke-linecap="round" stroke-dasharray="14 12"/>
+    <line x1="-260" y1="0" x2="260" y2="0" stroke="#d9f26b" stroke-width="8" stroke-linecap="round"/>
+    <path d="M 150 -14 A 150 150 0 0 1 150 14" fill="none" stroke="#a0a0a0" stroke-width="3" transform="rotate(4)"/>
+    <text x="170" y="-26" fill="#a0a0a0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26">−7.5°</text>
+  </g>
+
+  <!-- icon: angle gauge (red tilt corrected to green level) -->
+  <g transform="translate(58 98) scale(1.9)">
+    <rect x="1" y="1" width="62" height="62" rx="15" fill="#101010" stroke="#3a3a3a" stroke-width="1"/>
+    <line x1="14" y1="48" x2="50" y2="48" stroke="#ffffff" stroke-width="3" opacity="0.35"/>
+    <path d="M14 48 A34 34 0 0 1 48 14" fill="none" stroke="#d9f26b" stroke-width="6" stroke-linecap="round"/>
+    <line x1="14" y1="48" x2="44" y2="26" stroke="#ff5a4f" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="14" cy="48" r="5" fill="#ffffff"/>
+  </g>
+
+  <text x="210" y="150" fill="#f0f0f0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="58" font-weight="700">SensAngle</text>
+  <text x="212" y="196" fill="#a0a0a0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26">Measure your mouse sensor angle.</text>
+  <text x="212" y="230" fill="#a0a0a0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26">Apply it to Raw Accel in one click.</text>
+</svg>

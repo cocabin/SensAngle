@@ -1,0 +1,35 @@
+SENSÖR AÇISI TESTİ
+==================
+
+Farenin sensör açısını (RawAccel "Rotation") ölçer ve tek tıkla RawAccel'e uygular.
+Ayrıca eksen dengesi testi ve oyun sens çevirici içerir
+(CS2, Valorant, CoD). Her şey programın kendi penceresinde çalışır.
+
+KULLANIM
+1. Klasörü kalıcı bir yere çıkar (örneğin C:\SensAngle). Sonradan taşıma.
+2. SensAngle.exe'ye çift tıkla.
+3. İlk seferde RawAccel sürücüsünü kurmayı önerir: Evet de, yönetici iznini onayla.
+   Kurulumdan sonra bilgisayarı yeniden başlat ve SensAngle.exe'yi tekrar aç.
+   RawAccel'i daha önce başka bir klasörden kullandıysan, o klasördeki settings.json'ı
+   buraya kopyala; yoksa program varsayılan ayarla başlamadan önce sorar.
+4. Çizgi testini yap, "RawAccel'e uygula"ya bas, sonuç yeşil olana kadar tekrarla.
+5. Sağ üstteki Ayarlar'dan "Açılışta otomatik uygula"yı aç.
+   Böylece bilgisayar her açıldığında ayar pencere açılmadan uygulanır.
+
+KALDIRMA
+Ayarlar'dan otomatik uygulamayı kapat, uninstaller.exe'yi çalıştır, klasörü sil.
+
+UYARILAR
+- Windows SmartScreen "tanınmayan uygulama" diyebilir: exe'ler imzasız.
+  RawAccel sürücüsü (driver\rawaccel.sys) Microsoft imzalıdır.
+- RawAccel anti-cheat'lerde genel olarak güvenli kabul ediliyor ama garanti değil;
+  oynadığın oyunun güncel durumunu kontrol et.
+- CoD sens katsayısı resmî değil; oyunda cm/360 ile doğrula.
+
+LİSANS
+SensAngle: MIT lisansı, LICENSE-SensAngle.txt. Kaynak kod: https://github.com/cocabin/SensAngle
+Bu klasördeki RawAccel dosyaları (v1.7.1) değiştirilmeden dağıtılmaktadır.
+RawAccel: https://github.com/RawAccelOfficial/rawaccel, MIT, Copyright (c) 2020 a1xd (LICENSE).
+Json.NET (Newtonsoft.Json.dll): MIT, Copyright (c) 2007 James Newton-King.
+Tüm lisans metinleri NOTICE dosyasında.
+SensAngle bağımsız bir projedir; RawAccel geliştiricileriyle bağlantılı değildir.
